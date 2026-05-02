@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block head %}
+<style>
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .hero-card { padding: 32px; margin-bottom: 24px; }
+    .hero-title { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; margin-bottom:6px; }
+    .hero-sub { color: var(--muted); font-size:0.875rem; margin-bottom:24px; }
+    .action-row { display:flex; gap:12px; flex-wrap:wrap; }
+    .turnout-section { margin-top:20px; }
+    .turnout-label { display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:8px; }
+    .progress-bar-wrap { background:var(--surface2); border-radius:100px; height:10px; overflow:hidden; }
+    .progress-bar-fill { height:100%; border-radius:100px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width 1.5s ease; }
+    .right-col { display:flex; flex-direction:column; gap:16px; }
+    .timeline-item { display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--border); }
+    .timeline-item:last-child { border-bottom:none; }
+    .timeline-dot { width:8px; height:8px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+    .timeline-dot.live { background:var(--accent3); }
+    .timeline-dot.off { background:var(--accent2); }
+    .timeline-dot.soon { background:var(--gold); }
+    .timeline-text { font-size:0.85rem; }
+    .timeline-time { font-size:0.75rem; color:var(--muted); margin-top:2px; }
+    @media(max-width:900px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+    @media(max-width:600px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header fade-up fade-up-1">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div>
+                <h1 class="page-title">Hello, {{ user }} 👋</h1>
+                <p class="page-subtitle">{{ settings.election_title }}</p>
+            </div>
+            <div>
+                {% if status == "LIVE" %}
+                    <span class="badge badge-live">Live Now</span>
+                {% elif status == "SOON" %}
+                    <span class="badge badge-soon">⏳ Starting Soon</span>
+                {% elif status == "ENDED" %}
+                    <span class="badge badge-off">Voting Ended</span>
+                {% else %}
+                    <span class="badge badge-off">Voting Closed</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+        <div class="glass stat-card fade-up fade-up-1">
+            <div class="stat-icon" style="background:rgba(108,99,255,0.15);">🗳️</div>
+            <div class="stat-label">Total Votes Cast</div>
+            <div class="stat-value" style="color:var(--accent);">{{ total_votes }}</div>
+        </div>
+        <div class="glass stat-card fade-up fade-up-2">
+            <div class="stat-icon" style="background:rgba(67,233,123,0.15);">👥</div>
+            <div class="stat-label">Registered Students</div>
+            <div class="stat-value" style="color:var(--accent3);">{{ total_students }}</div>
+        </div>
+        <div class="glass stat-card fade-up fade-up-3">
+            <div class="stat-icon" style="background:rgba(255,101,132,0.15);">🏆</div>
+            <div class="stat-label">Candidates</div>
+            <div class="stat-value" style="color:var(--accent2);">{{ total_candidates }}</div>
+        </div>
+        <div class="glass stat-card fade-up fade-up-4">
+            <div class="stat-icon" style="background:rgba(255,215,0,0.15);">📈</div>
+            <div class="stat-label">Voter Turnout</div>
+            <div class="stat-value" style="color:var(--gold);">{{ turnout }}%</div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div style="display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start;">
+
+        <!-- LEFT -->
+        <div>
+            <!-- HERO CARD -->
+            <div class="glass hero-card fade-up fade-up-2">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+                    <div>
+                        <h2 class="hero-title">
+                            {% if status == "LIVE" %}🟢 Voting is LIVE!
+                            {% elif status == "SOON" %}🟡 Voting Starts Soon
+                            {% elif status == "ENDED" %}🔴 Voting Has Ended
+                            {% else %}🔴 Voting is Closed
+                            {% endif %}
+                        </h2>
+                        <p class="hero-sub">
+                            {% if status == "LIVE" %}Cast your vote now before the window closes.
+                            {% elif status == "SOON" %}The election will begin shortly. Stay tuned!
+                            {% elif status == "ENDED" %}Thank you for participating. Check the results below.
+                            {% else %}The admin has not opened the voting window yet.
+                            {% endif %}
+                        </p>
+                        <div class="action-row">
+                            {% if status == "LIVE" and not has_voted %}
+                                <a href="/vote" class="btn-primary"><i class="bi bi-check2-square"></i> Cast Your Vote</a>
+                            {% elif has_voted %}
+                                <span class="btn-success" style="cursor:default;"><i class="bi bi-check-circle"></i> Vote Submitted</span>
+                            {% else %}
+                                <button class="btn-secondary" disabled style="opacity:0.5; cursor:not-allowed;">
+                                    <i class="bi bi-lock"></i> Voting Closed
+                                </button>
+                            {% endif %}
+                            <a href="/candidates" class="btn-secondary"><i class="bi bi-people"></i> View Candidates</a>
+                            {% if settings.result_status == "VISIBLE" %}
+                                <a href="/results" class="btn-secondary"><i class="bi bi-bar-chart"></i> View Results</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div style="font-size:4rem; opacity:0.6;">
+                        {% if status == "LIVE" %}🗳️
+                        {% elif status == "SOON" %}⏳
+                        {% else %}🔒
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- TURNOUT -->
+                <div class="turnout-section">
+                    <div class="divider" style="margin:20px 0 16px;"></div>
+                    <div class="turnout-label">
+                        <span>Voter Turnout</span>
+                        <span style="font-weight:600; color:var(--text);">{{ total_votes }} / {{ total_students }} students</span>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-fill" style="width: {{ turnout }}%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCHEDULE CARD -->
+            <div class="glass fade-up fade-up-3" style="padding:24px;">
+                <div class="section-title"><i class="bi bi-calendar-event"></i> Election Schedule</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                    <div style="background:var(--surface2); border-radius:10px; padding:16px;">
+                        <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-bottom:6px;">Voting Opens</div>
+                        {% if settings.start_time %}
+                            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem;">{{ settings.start_time.strftime('%d %b %Y') }}</div>
+                            <div style="color:var(--muted); font-size:0.85rem;">{{ settings.start_time.strftime('%I:%M %p') }}</div>
+                        {% else %}
+                            <div style="color:var(--muted);">Not set</div>
+                        {% endif %}
+                    </div>
+                    <div style="background:var(--surface2); border-radius:10px; padding:16px;">
+                        <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-bottom:6px;">Voting Closes</div>
+                        {% if settings.end_time %}
+                            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem;">{{ settings.end_time.strftime('%d %b %Y') }}</div>
+                            <div style="color:var(--muted); font-size:0.85rem;">{{ settings.end_time.strftime('%I:%M %p') }}</div>
+                        {% else %}
+                            <div style="color:var(--muted);">Not set</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="right-col fade-up fade-up-3">
+            <!-- VOTE STATUS CARD -->
+            <div class="glass" style="padding:24px; text-align:center;">
+                {% if has_voted %}
+                    <div style="font-size:3rem; margin-bottom:12px;">✅</div>
+                    <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin-bottom:6px;">Vote Recorded!</div>
+                    <div style="color:var(--muted); font-size:0.8rem;">Your vote has been securely submitted.</div>
+                {% else %}
+                    <div style="font-size:3rem; margin-bottom:12px; opacity:0.6;">🗳️</div>
+                    <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin-bottom:6px;">Not Voted Yet</div>
+                    <div style="color:var(--muted); font-size:0.8rem;">
+                        {% if status == "LIVE" %}Voting is open. Cast your vote now!
+                        {% else %}Waiting for voting to open.
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- QUICK LINKS -->
+            <div class="glass" style="padding:24px;">
+                <div class="section-title"><i class="bi bi-lightning"></i> Quick Links</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <a href="/candidates" style="display:flex; align-items:center; gap:12px; padding:12px; background:var(--surface2); border-radius:10px; text-decoration:none; color:var(--text); font-size:0.875rem; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='var(--surface2)'">
+                        <i class="bi bi-people" style="color:var(--accent);"></i> View All Candidates
+                    </a>
+                    <a href="/results" style="display:flex; align-items:center; gap:12px; padding:12px; background:var(--surface2); border-radius:10px; text-decoration:none; color:var(--text); font-size:0.875rem; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='var(--surface2)'">
+                        <i class="bi bi-bar-chart" style="color:var(--accent2);"></i> Election Results
+                    </a>
+                    {% if status == "LIVE" and not has_voted %}
+                    <a href="/vote" style="display:flex; align-items:center; gap:12px; padding:12px; background:rgba(108,99,255,0.1); border:1px solid rgba(108,99,255,0.3); border-radius:10px; text-decoration:none; color:var(--accent); font-size:0.875rem; font-weight:600;">
+                        <i class="bi bi-check2-square"></i> Cast Vote Now →
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

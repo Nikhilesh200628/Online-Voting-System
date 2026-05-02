@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Election Results{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .results-grid { display:grid; grid-template-columns:1fr 380px; gap:24px; align-items:start; }
+    .result-row { display:flex; align-items:center; gap:16px; padding:20px; margin-bottom:12px; border-radius:14px; background:var(--surface); border:1px solid var(--border); transition:border-color 0.2s; }
+    .result-row:hover { border-color:var(--border2); }
+    .result-rank { font-family:'Syne',sans-serif; font-weight:800; font-size:1.5rem; width:40px; text-align:center; flex-shrink:0; }
+    .result-photo { width:52px; height:52px; border-radius:50%; overflow:hidden; border:2px solid var(--border2); flex-shrink:0; }
+    .result-photo img { width:100%; height:100%; }
+    .result-info { flex:1; }
+    .result-name { font-family:'Syne',sans-serif; font-weight:700; font-size:0.95rem; margin-bottom:2px; }
+    .result-dept { font-size:0.78rem; color:var(--muted); }
+    .result-votes { font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem; text-align:right; }
+    .result-bar { margin-top:6px; }
+    .winner-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(255,215,0,0.15); border:1px solid rgba(255,215,0,0.3); border-radius:100px; padding:3px 10px; font-size:0.7rem; font-weight:700; color:var(--gold); margin-left:8px; }
+    .chart-card { padding:24px; position:sticky; top:80px; }
+    @media(max-width:900px) { .results-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+    <div class="page-header fade-up fade-up-1">
+        <h1 class="page-title">Election Results</h1>
+        <p class="page-subtitle">{{ settings.election_title if settings else 'REC Student Council Election' }}</p>
+    </div>
+
+    {% if message %}
+    <div class="glass fade-up fade-up-2" style="padding:48px; text-align:center; max-width:500px; margin:0 auto;">
+        <div style="font-size:3rem; margin-bottom:16px;">🔒</div>
+        <h3 style="font-family:'Syne',sans-serif; font-weight:700; margin-bottom:8px;">Results Not Available</h3>
+        <p style="color:var(--muted); font-size:0.875rem; margin-bottom:24px;">{{ message }}</p>
+        <a href="/dashboard" class="btn-secondary"><i class="bi bi-arrow-left"></i> Back to Dashboard</a>
+    </div>
+
+    {% elif data %}
+    <div class="results-grid fade-up fade-up-2">
+
+        <!-- RESULTS LIST -->
+        <div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:8px;">
+                <div class="section-title" style="margin:0;"><i class="bi bi-trophy"></i> Final Standings</div>
+                <div style="font-size:0.8rem; color:var(--muted);">Total votes: <strong style="color:var(--text);">{{ total_votes }}</strong></div>
+            </div>
+
+            {% for row in data %}
+            <div class="result-row">
+                <div class="result-rank">
+                    {% if loop.index == 1 %}🥇
+                    {% elif loop.index == 2 %}🥈
+                    {% elif loop.index == 3 %}🥉
+                    {% else %}<span style="color:var(--muted); font-size:1rem;">#{{ loop.index }}</span>
+                    {% endif %}
+                </div>
+                <div class="result-photo">
+                    <img src="{{ row[2] if row[2] else 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + row[0] }}"
+                         onerror="this.src='https://api.dicebear.com/7.x/initials/svg?seed={{ row[0] }}'">
+                </div>
+                <div class="result-info">
+                    <div class="result-name">
+                        {{ row[0] }}
+                        {% if loop.index == 1 %}<span class="winner-badge">👑 Winner</span>{% endif %}
+                    </div>
+                    <div class="result-dept">{{ row[1] if row[1] else 'REC' }}</div>
+                    <div class="result-bar">
+                        <div style="background:var(--surface2); border-radius:100px; height:4px; margin-top:8px; overflow:hidden;">
+                            <div style="height:100%; border-radius:100px; background:{% if loop.index == 1 %}var(--gold){% elif loop.index == 2 %}#94a3b8{% elif loop.index == 3 %}#cd7f32{% else %}var(--accent){% endif %}; width:{{ (row[3] / total_votes * 100)|round(1) if total_votes > 0 else 0 }}%; transition:width 1s ease;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="result-votes" style="color:{% if loop.index == 1 %}var(--gold){% else %}var(--text){% endif %};">{{ row[3] }}</div>
+                    <div style="font-size:0.7rem; color:var(--muted); text-align:right;">votes</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- CHART -->
+        <div class="glass chart-card">
+            <div class="section-title"><i class="bi bi-bar-chart-fill"></i> Vote Distribution</div>
+            <canvas id="resultsChart" height="280"></canvas>
+            <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+                <div style="font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-bottom:12px;">Breakdown</div>
+                {% for row in data %}
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <span style="font-size:0.82rem;">{{ row[0] }}</span>
+                    <span style="font-size:0.82rem; font-weight:600;">{{ (row[3] / total_votes * 100)|round(1) if total_votes > 0 else 0 }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+    {% endif %}
+</div>
+
+<script>
+{% if data and total_votes > 0 %}
+const ctx = document.getElementById('resultsChart').getContext('2d');
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for row in data %}'{{ row[0] }}',{% endfor %}],
+        datasets: [{
+            data: [{% for row in data %}{{ row[3] }},{% endfor %}],
+            backgroundColor: ['#6c63ff','#ff6584','#43e97b','#ffd700','#60a5fa'],
+            borderColor: 'rgba(13,18,32,0.8)',
+            borderWidth: 3,
+            hoverOffset: 8
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: 'rgba(232,234,246,0.7)', font: { family: 'DM Sans', size: 12 }, padding: 16 }
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

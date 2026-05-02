@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; }
+    .full-row { grid-column:1/-1; }
+    .section-gap { margin-bottom:24px; }
+    .candidate-row { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--border); }
+    .candidate-row:last-child { border-bottom:none; }
+    .log-row { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.82rem; }
+    .log-row:last-child { border-bottom:none; }
+    .log-time { color:var(--muted); font-size:0.75rem; white-space:nowrap; }
+    .log-action { font-weight:600; }
+    .log-by { color:var(--accent); font-size:0.78rem; }
+    .badge-admin-live { background:rgba(67,233,123,0.15); color:#6ee7b7; border:1px solid rgba(67,233,123,0.3); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-weight:700; text-transform:uppercase; }
+    .badge-admin-off { background:rgba(255,101,132,0.1); color:#ff8fa3; border:1px solid rgba(255,101,132,0.2); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-weight:700; text-transform:uppercase; }
+    @media(max-width:900px){ .admin-grid{grid-template-columns:1fr;} .full-row{grid-column:1;} }
+</style>
+{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+    <a href="/admin_dashboard" class="navbar-brand">
+        <div class="brand-icon" style="background:linear-gradient(135deg,#ff6584,#ff8c00);">🛡️</div>
+        <div>
+            <span class="brand-name">REC Admin Panel</span>
+            <span class="brand-sub">Election Control Center</span>
+        </div>
+    </a>
+    <div class="nav-user">
+        <div class="user-chip">
+            <div class="user-avatar" style="background:linear-gradient(135deg,#ff6584,#ff8c00);">{{ session['admin'][0].upper() }}</div>
+            <span class="user-name">{{ session['admin'] }}</span>
+        </div>
+        <a href="/logout" class="btn-logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+
+    <!-- HEADER -->
+    <div class="page-header fade-up fade-up-1" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+            <h1 class="page-title">Election Control Center</h1>
+            <p class="page-subtitle">{{ settings.election_title }}</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            {% if status == "LIVE" %}
+                <span class="badge-admin-live">🟢 Live</span>
+            {% elif status == "SOON" %}
+                <span style="background:rgba(255,215,0,0.15); color:var(--gold); border:1px solid rgba(255,215,0,0.3); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-weight:700;">⏳ Soon</span>
+            {% else %}
+                <span class="badge-admin-off">🔴 Closed</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- STATS -->
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px;" class="fade-up fade-up-1">
+        <div class="glass stat-card">
+            <div class="stat-icon" style="background:rgba(108,99,255,0.15);">🗳️</div>
+            <div class="stat-label">Total Votes</div>
+            <div class="stat-value" style="color:var(--accent);">{{ total_votes }}</div>
+        </div>
+        <div class="glass stat-card">
+            <div class="stat-icon" style="background:rgba(67,233,123,0.15);">👥</div>
+            <div class="stat-label">Students Registered</div>
+            <div class="stat-value" style="color:var(--accent3);">{{ total_students }}</div>
+        </div>
+        <div class="glass stat-card">
+            <div class="stat-icon" style="background:rgba(255,101,132,0.15);">🏆</div>
+            <div class="stat-label">Candidates</div>
+            <div class="stat-value" style="color:var(--accent2);">{{ candidates|length }}</div>
+        </div>
+        <div class="glass stat-card">
+            <div class="stat-icon" style="background:rgba(255,215,0,0.15);">📈</div>
+            <div class="stat-label">Voter Turnout</div>
+            <div class="stat-value" style="color:var(--gold);">{{ turnout }}%</div>
+        </div>
+    </div>
+
+    <div class="admin-grid fade-up fade-up-2">
+
+        <!-- VOTING CONTROL -->
+        <div class="glass full-row" style="padding:28px;">
+            <div class="section-title"><i class="bi bi-sliders"></i> Voting Control</div>
+            <form method="POST" action="/update_settings" id="settingsForm">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:16px; align-items:end;">
+                    <div class="form-group" style="margin:0;">
+                        <label class="form-label">Election Title</label>
+                        <input name="election_title" class="form-control" value="{{ settings.election_title }}" placeholder="Election title">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label class="form-label">Voting Status</label>
+                        <select name="voting" class="form-control" id="votingSelect" onchange="toggleDates()">
+                            <option {% if settings.voting_status=='ON' %}selected{% endif %}>ON</option>
+                            <option {% if settings.voting_status=='OFF' %}selected{% endif %}>OFF</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label class="form-label">Results Visibility</label>
+                        <select name="result" class="form-control">
+                            <option {% if settings.result_status=='VISIBLE' %}selected{% endif %}>VISIBLE</option>
+                            <option {% if settings.result_status=='HIDDEN' %}selected{% endif %}>HIDDEN</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;" id="startField">
+                        <label class="form-label">Start Date & Time</label>
+                        <input type="datetime-local" name="start" class="form-control"
+                               value="{{ settings.start_time.strftime('%Y-%m-%dT%H:%M') if settings.start_time else '' }}">
+                    </div>
+                    <div class="form-group" style="margin:0;" id="endField">
+                        <label class="form-label">End Date & Time</label>
+                        <input type="datetime-local" name="end" class="form-control"
+                               value="{{ settings.end_time.strftime('%Y-%m-%dT%H:%M') if settings.end_time else '' }}">
+                    </div>
+                    <div style="margin:0;">
+                        <button type="submit" class="btn-primary" style="width:100%; justify-content:center; padding:13px;">
+                            <i class="bi bi-check2"></i> Save Settings
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- RESET VOTES -->
+            <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                <div style="font-size:0.82rem; color:var(--muted);">⚠️ Reset will permanently delete all cast votes.</div>
+                <form method="POST" action="/reset_votes" onsubmit="return confirm('PERMANENTLY delete all votes? This cannot be undone!')">
+                    <button type="submit" class="btn-danger"><i class="bi bi-trash"></i> Reset All Votes</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ADD STUDENT -->
+        <div class="glass" style="padding:24px;">
+            <div class="section-title"><i class="bi bi-person-plus"></i> Add Student</div>
+            <form method="POST" action="/add_student">
+                <div class="form-group">
+                    <label class="form-label">Roll Number (9 digits)</label>
+                    <input name="rollno" class="form-control" placeholder="e.g. 240701360"
+                           pattern="\d{9}" maxlength="9" inputmode="numeric"
+                           oninput="this.value=this.value.replace(/\D/g,'')" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">College Email</label>
+                    <input type="email" name="email" class="form-control"
+                           placeholder="name.initial.year.dept@rajalakshmi.edu.in" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label class="form-label">Department</label>
+                        <select name="department" class="form-control">
+                            <option value="">Select</option>
+                            <option>CSE</option>
+                            <option>ECE</option>
+                            <option>MECH</option>
+                            <option>CIVIL</option>
+                            <option>EEE</option>
+                            <option>IT</option>
+                            <option>AIDS</option>
+                            <option>AIML</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Year</label>
+                        <select name="year" class="form-control">
+                            <option>I Year</option>
+                            <option>II Year</option>
+                            <option>III Year</option>
+                            <option>IV Year</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="text" name="password" class="form-control"
+                           placeholder="Set a password for the student" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%; justify-content:center;">
+                    <i class="bi bi-person-check"></i> Add Student
+                </button>
+            </form>
+        </div>
+
+        <!-- STUDENTS LIST -->
+        <div class="glass" style="padding:24px;">
+            <div class="section-title"><i class="bi bi-people"></i> Registered Students ({{ students|length }})</div>
+            <div style="max-height:320px; overflow-y:auto;">
+            {% if students %}
+                {% for s in students %}
+                <div style="display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border);">
+                    <div style="width:36px; height:36px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0;">
+                        {{ s[1][0].upper() if s[1] else '?' }}
+                    </div>
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:600; font-size:0.85rem;">{{ s[1] }}</div>
+                        <div style="font-size:0.72rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s[3] if s[3] else 'No email' }}</div>
+                    </div>
+                    <div style="font-size:0.7rem; color:var(--muted); text-align:right; flex-shrink:0;">
+                        {{ s[4] if s[4] else '' }}<br>{{ s[5] if s[5] else '' }}
+                    </div>
+                    <form method="POST" action="/delete_student/{{ s[0] }}"
+                          onsubmit="return confirm('Remove student {{ s[1] }}?')">
+                        <button type="submit" class="btn-danger" style="padding:5px 10px;">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center; padding:24px; color:var(--muted); font-size:0.875rem;">No students added yet</div>
+            {% endif %}
+            </div>
+        </div>
+
+        <!-- ADD CANDIDATE -->
+        <div class="glass" style="padding:24px;">
+            <div class="section-title"><i class="bi bi-trophy"></i> Add Candidate</div>
+            <form method="POST" action="/add_candidate">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input name="name" class="form-control" placeholder="Candidate full name" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label class="form-label">Department</label>
+                        <select name="department" class="form-control">
+                            <option value="">Select</option>
+                            <option>Computer Science</option>
+                            <option>Electronics & Communication</option>
+                            <option>Mechanical Engineering</option>
+                            <option>Civil Engineering</option>
+                            <option>Electrical Engineering</option>
+                            <option>Information Technology</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Year</label>
+                        <select name="year" class="form-control">
+                            <option>Final Year</option>
+                            <option>Third Year</option>
+                            <option>Second Year</option>
+                            <option>First Year</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bio</label>
+                    <textarea name="bio" class="form-control" style="padding:12px 16px; resize:vertical; min-height:70px;" placeholder="Short candidate biography"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Manifesto (comma-separated)</label>
+                    <input name="manifesto" class="form-control" placeholder="e.g. Better WiFi, More Labs, Sports Fund">
+                </div>
+                <button type="submit" class="btn-success" style="width:100%; justify-content:center;">
+                    <i class="bi bi-plus-circle"></i> Add Candidate
+                </button>
+            </form>
+        </div>
+
+        <!-- CANDIDATES LIST -->
+        <div class="glass" style="padding:24px;">
+            <div class="section-title"><i class="bi bi-people"></i> Candidates ({{ candidates|length }})</div>
+            {% if candidates %}
+                {% for c in candidates %}
+                <div class="candidate-row">
+                    <img src="{{ c[5] if c[5] else 'https://api.dicebear.com/7.x/initials/svg?seed=' + c[1] }}"
+                         style="width:40px; height:40px; border-radius:50%; border:1px solid var(--border2); object-fit:cover;"
+                         onerror="this.src='https://api.dicebear.com/7.x/initials/svg?seed={{ c[1] }}'">
+                    <div style="flex:1;">
+                        <div style="font-weight:600; font-size:0.875rem;">{{ c[1] }}</div>
+                        <div style="font-size:0.75rem; color:var(--muted);">{{ c[2] if c[2] else '' }} {% if c[3] %}· {{ c[3] }}{% endif %}</div>
+                    </div>
+                    <form method="POST" action="/delete_candidate/{{ c[0] }}" onsubmit="return confirm('Delete {{ c[1] }}?')">
+                        <button type="submit" class="btn-danger" style="padding:6px 12px;">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center; padding:24px; color:var(--muted); font-size:0.875rem;">No candidates yet</div>
+            {% endif %}
+        </div>
+
+        <!-- VOTE CHART -->
+        <div class="glass" style="padding:24px;">
+            <div class="section-title"><i class="bi bi-bar-chart"></i> Live Vote Count</div>
+            <canvas id="adminChart" height="220"></canvas>
+        </div>
+
+        <!-- AUDIT LOG -->
+        <div class="glass full-row" style="padding:24px;">
+            <div class="section-title"><i class="bi bi-journal-text"></i> Audit Log</div>
+            <div style="max-height:280px; overflow-y:auto;">
+                {% if logs %}
+                    {% for log in logs %}
+                    <div class="log-row">
+                        <div style="flex:1;">
+                            <div class="log-action">{{ log[1] }}</div>
+                            <div class="log-by">by {{ log[2] }} {% if log[4] %}<span style="color:var(--muted);">— {{ log[4] }}</span>{% endif %}</div>
+                        </div>
+                        <div class="log-time">{{ log[3].strftime('%d %b, %I:%M %p') if log[3] else '' }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="text-align:center; padding:24px; color:var(--muted); font-size:0.875rem;">No activity yet</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// Toggle date fields
+function toggleDates() {
+    const on = document.getElementById('votingSelect').value === 'ON';
+    document.getElementById('startField').style.display = on ? '' : 'none';
+    document.getElementById('endField').style.display = on ? '' : 'none';
+}
+toggleDates();
+
+// Vote bar chart
+const ctx = document.getElementById('adminChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: [{% for v in vote_data %}'{{ v[0] }}',{% endfor %}],
+        datasets: [{
+            label: 'Votes',
+            data: [{% for v in vote_data %}{{ v[1] }},{% endfor %}],
+            backgroundColor: ['rgba(108,99,255,0.7)','rgba(255,101,132,0.7)','rgba(67,233,123,0.7)','rgba(255,215,0,0.7)'],
+            borderColor: ['#6c63ff','#ff6584','#43e97b','#ffd700'],
+            borderWidth: 2,
+            borderRadius: 8,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { ticks: { color: 'rgba(232,234,246,0.6)', font: { family: 'DM Sans' } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: 'rgba(232,234,246,0.6)', stepSize: 1, font: { family: 'DM Sans' } }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+        }
+    }
+});
+</script>
+{% endblock %}

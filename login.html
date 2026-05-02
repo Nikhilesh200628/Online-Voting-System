@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — REC Elections</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #070b14;
+            --surface: rgba(255,255,255,0.04);
+            --surface2: rgba(255,255,255,0.08);
+            --border: rgba(255,255,255,0.08);
+            --border2: rgba(255,255,255,0.15);
+            --accent: #6c63ff;
+            --accent2: #ff6584;
+            --text: #e8eaf6;
+            --muted: rgba(232,234,246,0.5);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 70% 60% at 15% 50%, rgba(108,99,255,0.2) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 85% 20%, rgba(255,101,132,0.12) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* LEFT PANEL */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .college-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(108,99,255,0.1);
+            border: 1px solid rgba(108,99,255,0.3);
+            border-radius: 100px;
+            padding: 8px 20px;
+            margin-bottom: 40px;
+            width: fit-content;
+        }
+
+        .college-badge-dot {
+            width: 8px; height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        .college-badge span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #a5b4fc;
+            letter-spacing: 0.5px;
+        }
+
+        .left-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -1px;
+            margin-bottom: 20px;
+        }
+
+        .left-title .highlight {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .left-desc {
+            color: var(--muted);
+            font-size: 1rem;
+            line-height: 1.7;
+            max-width: 400px;
+            margin-bottom: 40px;
+        }
+
+        .feature-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 0.875rem;
+        }
+
+        .feature-icon {
+            width: 32px; height: 32px;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        /* RIGHT PANEL */
+        .right-panel {
+            width: 480px;
+            background: rgba(13,18,32,0.8);
+            border-left: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px 48px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-header {
+            margin-bottom: 36px;
+        }
+
+        .form-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .form-subtitle {
+            color: var(--muted);
+            font-size: 0.875rem;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .form-control {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 13px 16px 13px 42px;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+        }
+
+        .btn-login {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.25s;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 30px rgba(108,99,255,0.4);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 24px 0;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .btn-register {
+            width: 100%;
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border2);
+            padding: 13px;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-register:hover {
+            background: rgba(255,255,255,0.12);
+            color: var(--text);
+        }
+
+        .admin-link {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .admin-link a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .alert-danger {
+            background: rgba(255,101,132,0.1);
+            border: 1px solid rgba(255,101,132,0.3);
+            color: #ff8fa3;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .right-panel { animation: fadeIn 0.5s ease; }
+
+        @media (max-width: 768px) {
+            .left-panel { display: none; }
+            .right-panel { width: 100%; padding: 40px 28px; border-left: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- LEFT PANEL -->
+<div class="left-panel">
+    <div class="college-badge">
+        <div class="college-badge-dot"></div>
+        <span>Rajalakshmi Engineering College</span>
+    </div>
+
+    <h1 class="left-title">
+        Your Vote.<br>
+        <span class="highlight">Your Voice.</span><br>
+        Your Future.
+    </h1>
+
+    <p class="left-desc">
+        The official digital platform for REC Student Council Elections.
+        Secure, transparent, and accessible for every student.
+    </p>
+
+    <div class="feature-list">
+        <div class="feature-item">
+            <div class="feature-icon">🔒</div>
+            <span>Secure one-vote-per-student system</span>
+        </div>
+        <div class="feature-item">
+            <div class="feature-icon">📊</div>
+            <span>Live results and vote tracking</span>
+        </div>
+        <div class="feature-item">
+            <div class="feature-icon">🎯</div>
+            <span>Admin-controlled voting windows</span>
+        </div>
+        <div class="feature-item">
+            <div class="feature-icon">📋</div>
+            <span>Full audit log for transparency</span>
+        </div>
+    </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="right-panel">
+    <div class="form-header">
+        <h2 class="form-title">Welcome back</h2>
+        <p class="form-subtitle">Sign in with your college email address</p>
+    </div>
+
+    {% if error %}
+    <div class="alert-danger">
+        <i class="bi bi-exclamation-circle"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <div class="input-wrap">
+                <i class="bi bi-envelope input-icon"></i>
+                <input type="email" name="email" class="form-control"
+                       placeholder="name.initial.year.dept@rajalakshmi.edu.in" value="{{ username }}" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrap">
+                <i class="bi bi-lock input-icon"></i>
+                <input type="password" name="password" class="form-control"
+                       placeholder="Enter your password" required>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-login">
+            <i class="bi bi-arrow-right-circle"></i> Sign In
+        </button>
+    </form>
+
+    <div class="divider">need help?</div>
+
+    <div style="text-align:center; font-size:0.82rem; color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+        <i class="bi bi-info-circle" style="color:var(--accent);"></i>
+        Contact your Election Committee admin to get your login credentials.
+    </div>
+
+    <div class="admin-link">
+        Admin? <a href="/admin">Sign in here →</a>
+    </div>
+</div>
+
+</body>
+</html>

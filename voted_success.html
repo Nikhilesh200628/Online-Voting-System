@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Vote Submitted{% endblock %}
+
+{% block head %}
+<style>
+    @keyframes scaleIn { from{transform:scale(0.5);opacity:0;} to{transform:scale(1);opacity:1;} }
+    @keyframes confetti { 0%{transform:translateY(-10px) rotate(0deg);opacity:1;} 100%{transform:translateY(120vh) rotate(720deg);opacity:0;} }
+    .success-wrap { max-width:500px; margin:80px auto; text-align:center; }
+    .success-icon { font-size:5rem; animation:scaleIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275); margin-bottom:24px; }
+    .confetti-piece { position:fixed; width:10px; height:10px; border-radius:2px; animation:confetti 3s ease forwards; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+<div class="success-wrap">
+    <div class="glass" style="padding:48px;">
+        <div class="success-icon">🎉</div>
+        <h1 style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.8rem; margin-bottom:10px;">Vote Submitted!</h1>
+        <p style="color:var(--muted); font-size:0.95rem; margin-bottom:8px;">Thank you, <strong style="color:var(--text);">{{ user }}</strong>!</p>
+        <p style="color:var(--muted); font-size:0.875rem; line-height:1.7; margin-bottom:32px;">
+            Your vote has been securely recorded. Every vote matters — you're making a difference for REC's future.
+        </p>
+        <div style="background:rgba(67,233,123,0.08); border:1px solid rgba(67,233,123,0.2); border-radius:10px; padding:14px; margin-bottom:28px; font-size:0.825rem; color:#6ee7b7;">
+            <i class="bi bi-shield-check"></i> Your vote is encrypted and anonymous. Results will be shared after the voting window closes.
+        </div>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <a href="/dashboard" class="btn-primary"><i class="bi bi-grid"></i> Back to Dashboard</a>
+            <a href="/results" class="btn-secondary"><i class="bi bi-bar-chart"></i> View Results</a>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+// Confetti effect
+const colors = ['#6c63ff','#ff6584','#43e97b','#ffd700','#60a5fa'];
+for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `left:${Math.random()*100}vw; top:-20px; background:${colors[Math.floor(Math.random()*colors.length)]}; animation-delay:${Math.random()*2}s; animation-duration:${2+Math.random()*2}s; transform:rotate(${Math.random()*360}deg);`;
+    document.body.appendChild(el);
+}
+</script>
+{% endblock %}
